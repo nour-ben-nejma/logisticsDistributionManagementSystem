@@ -26,14 +26,6 @@ LogistiCo est une solution moderne et performante de gestion de distribution et 
 
 ---
 
-## 🎨 Design System : Ivory & Gold
-
-LogistiCo se distingue par son identité visuelle "Premium" :
-- **Palette Sophistiquée** : Utilisation du *Midnight Blue* pour le contraste, de l'*Ivoire* pour la clarté et de l'*Or* pour les accents luxueux.
-- **Effets Modernes** : Glassmorphism (effets de verre dépoli), ombres portées douces et transitions fluides.
-- **Responsive** : Interface entièrement adaptative pour mobiles, tablettes et ordinateurs.
-
----
 
 ## 🚀 Technologies Utilisées
 
