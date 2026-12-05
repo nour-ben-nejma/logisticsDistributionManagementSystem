@@ -1,4 +1,4 @@
-# 🚛 LogistiCo - Plateforme de Gestion Logistique Premium
+# 🚛 LogistiCo - Plateforme de Gestion Logistique 
 
 LogistiCo est une solution moderne et performante de gestion de distribution et de logistique, conçue pour optimiser les opérations des entreprises de transport et de distribution. Dotée d'une interface **Ivory & Gold** (Ivoire et Or) haut de gamme, elle offre une expérience utilisateur fluide et professionnelle.
 
