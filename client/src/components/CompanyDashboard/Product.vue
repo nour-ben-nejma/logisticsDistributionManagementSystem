@@ -1,5 +1,3 @@
-
-
 <template>
   <div class="space-y-8 animate-in fade-in duration-500">
     <!-- Page Header -->
@@ -340,4 +338,4 @@ onMounted(() => {
 .bg-category-automotive { background: #1a1f2c; border-bottom: 2px solid #c4a484; }
 .bg-category-home { background: #1a1f2c; border-bottom: 2px solid #c4a484; }
 .bg-category-books { background: #1a1f2c; border-bottom: 2px solid #c4a484; }
-</style>
+</style>

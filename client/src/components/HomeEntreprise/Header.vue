@@ -10,7 +10,7 @@
       <!-- Logo -->
       <router-link to="/" class="group flex items-center gap-3">
         <div class="w-10 h-10 bg-premium-midnight rounded-xl flex items-center justify-center group-hover:rotate-6 transition-transform shadow-lg shadow-premium-midnight/10 border border-white/10">
-           <img src="../../assets/Images/Logo.png" alt="Logo" class="w-6 h-6 object-contain" />
+           <img src="C:\Users\benne\Desktop\Projects\LogistiCo\client\src\assets\Images\Logo.png" alt="Logo" class="w-6 h-6 object-contain" />
         </div>
         <div class="flex flex-col -space-y-1">
           <span class="text-xl font-display font-black tracking-tighter text-premium-midnight">
