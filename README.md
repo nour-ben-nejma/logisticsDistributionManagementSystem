@@ -1,33 +1,33 @@
-# 🚛 LogistiCo - Plateforme de Gestion Logistique 
+#  LogistiCo - Plateforme de Gestion Logistique 
 
 LogistiCo est une solution moderne et performante de gestion de distribution et de logistique, conçue pour optimiser les opérations des entreprises de transport et de distribution. Dotée d'une interface **Ivory & Gold** (Ivoire et Or) haut de gamme, elle offre une expérience utilisateur fluide et professionnelle.
 
 ---
 
-## ✨ Fonctionnalités Clés
+##  Fonctionnalités Clés
 
-### 🏗️ Gestion des Infrastructures
+###  Gestion des Infrastructures
 - **Entrepôts** : Cartographie et gestion des capacités de stockage.
 - **Points de Vente** : Suivi des destinations et des besoins de livraison.
 - **Fournisseurs** : Centralisation des relations et des approvisionnements.
 
-### 🚚 Flotte et Distribution
+###  Flotte et Distribution
 - **Véhicules** : Gestion détaillée du parc automobile (camions, utilitaires).
 - **Transporteurs** : Suivi des partenaires logistiques et des chauffeurs.
 - **Plan de Distribution** : Algorithmes d'optimisation des tournées et planification intelligente.
 
-### 📦 Produits et Stocks
+###  Produits et Stocks
 - **Catalogue Produits** : Gestion des références et des catégories.
 - **Suivi en temps réel** : Visibilité sur les mouvements de marchandises.
 
-### 👤 Profil et Administration
+###  Profil et Administration
 - **Tableau de Bord** : Vue d'ensemble analytique des performances.
 - **Profil Entreprise** : Personnalisation complète (Logo, Informations légales, Coordonnées).
 
 ---
 
 
-## 🚀 Technologies Utilisées
+## Technologies Utilisées
 
 ### Frontend
 - **Framework** : Vue 3 (Composition API)
@@ -77,7 +77,7 @@ LogistiCo est une solution moderne et performante de gestion de distribution et 
 
 ---
 
-## 📂 Structure du Projet
+##  Structure du Projet
 
 ```text
 LogistiCo/
