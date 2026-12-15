@@ -169,6 +169,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import api from '../../services/Api';
+import { confirmAction, notifyError, notifySuccess } from '../../utils/notify';
 
 // State
 const products = ref<any[]>([]);
@@ -284,8 +285,15 @@ const saveProduct = async () => {
 
     showModal.value = false;
     await fetchProducts();
+    await notifySuccess(
+      editingProduct.value ? 'Produit mis à jour' : 'Produit ajouté',
+      editingProduct.value
+        ? 'Les modifications du produit ont été enregistrées.'
+        : 'Le produit a été ajouté au catalogue.'
+    );
   } catch (err) {
     error.value = handleApiError(err, 'save product');
+    await notifyError('Erreur', error.value);
     if (err instanceof Error) {
       console.error('API Error:', (err as any).response?.data || err.message);
     } else {
@@ -295,13 +303,20 @@ const saveProduct = async () => {
 };
 
 const deleteProduct = async (id: string) => {
-  if (!confirm('Êtes-vous sûr de vouloir supprimer ce produit ? Cette action est irréversible.')) return;
+  const result = await confirmAction({
+    title: 'Supprimer ce produit ?',
+    text: 'Cette action est irréversible.',
+    confirmButtonText: 'Supprimer'
+  });
+  if (!result.isConfirmed) return;
   
   try {
     await api.delete(`/products/${id}`);
     await fetchProducts();
+    await notifySuccess('Produit supprimé', 'Le produit a été retiré avec succès.');
   } catch (err) {
     error.value = handleApiError(err, 'delete product');
+    await notifyError('Erreur', error.value);
   }
 };
 

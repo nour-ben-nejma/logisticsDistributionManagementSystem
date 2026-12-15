@@ -462,8 +462,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import api from '../../services/Api'
-import axios from 'axios'
-import Swal from 'sweetalert2'
+import { confirmAction, notifyError, notifySuccess } from '../../utils/notify'
 import { Warehouse as WarehouseIcon, Plus, Handshake, Box, CheckCircle2, ShieldCheck, Search, MapPin, Pencil, Trash2, Minus, PackageOpen, X } from 'lucide-vue-next'
 
 interface Product {
@@ -665,16 +664,12 @@ const submitRentalRequest = async (warehouseId: string) => {
       end_date: new Date(endDate).toISOString()
     })
 
-    await Swal.fire({
-      icon: 'success',
-      title: 'Demande envoyée',
-      text: 'Votre demande de location a été transmise.'
-    })
+    await notifySuccess('Demande envoyée', 'Votre demande de location a été transmise.')
 
     await loadExternalWarehouses()
     
   } catch (err: any) {
-    Swal.fire({ icon: 'error', title: 'Erreur', text: err.response?.data?.message || err.message })
+    await notifyError('Erreur', err.response?.data?.message || err.message)
   } finally {
     externalLoading.value = false
   }
@@ -682,11 +677,9 @@ const submitRentalRequest = async (warehouseId: string) => {
 
 const cancelRentalRequest = async (warehouseId: string, requestId: string) => {
   try {
-    const result = await Swal.fire({
+    const result = await confirmAction({
       title: 'Annuler la demande ?',
-      text: "Cette action est irréversible.",
-      icon: 'warning',
-      showCancelButton: true,
+      text: 'Cette action est irréversible.',
       confirmButtonText: 'Oui, annuler'
     })
 
@@ -695,10 +688,10 @@ const cancelRentalRequest = async (warehouseId: string, requestId: string) => {
     externalLoading.value = true
     await api.delete(`/rental-requests/${requestId}`)
 
-    await Swal.fire('Annulée', 'La demande a été annulée.', 'success')
+    await notifySuccess('Demande annulée', 'La demande de location a été annulée.')
     await loadExternalWarehouses()
   } catch (err: any) {
-    Swal.fire({ icon: 'error', title: 'Erreur', text: err.response?.data?.message || err.message })
+    await notifyError('Erreur', err.response?.data?.message || err.message)
   } finally {
     externalLoading.value = false
   }
@@ -752,21 +745,19 @@ const editWarehouse = (warehouse: Warehouse) => {
 }
 
 const openDeleteModal = async (id: string) => {
-  const result = await Swal.fire({
-    title: 'Supprimer ?',
+  const result = await confirmAction({
+    title: 'Supprimer cet entrepôt ?',
     text: "L'entrepôt sera définitivement supprimé.",
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonColor: '#dc2626'
+    confirmButtonText: 'Supprimer'
   })
 
   if (result.isConfirmed) {
     try {
       await api.delete(`/warehouses/deleteInternalDepot/${id}`)
       warehouses.value = warehouses.value.filter(w => w._id !== id)
-      Swal.fire('Supprimé', '', 'success')
+      await notifySuccess('Entrepôt supprimé', "L'entrepôt a été supprimé avec succès.")
     } catch (err: any) {
-      Swal.fire('Erreur', err.response?.data?.message || err.message, 'error')
+      await notifyError('Erreur', err.response?.data?.message || err.message)
     }
   }
 }
@@ -783,9 +774,12 @@ const handleSubmit = async () => {
       warehouses.value.unshift({ ...data.data, type: 'internal' })
     }
     showWarehouseModal.value = false
-    Swal.fire('Succès', '', 'success')
+    await notifySuccess(
+      isEditing.value ? 'Entrepôt mis à jour' : 'Entrepôt ajouté',
+      isEditing.value ? "L'entrepôt a été modifié avec succès." : "Le nouvel entrepôt a été créé."
+    )
   } catch (err: any) {
-    Swal.fire('Erreur', err.response?.data?.message || err.message, 'error')
+    await notifyError('Erreur', err.response?.data?.message || err.message)
   } finally {
     isSubmitting.value = false
   }
@@ -813,9 +807,9 @@ const handleProductSubmit = async () => {
     })
     await fetchWarehouses()
     showProductModal.value = false
-    Swal.fire('Succès', 'Produit ajouté', 'success')
+    await notifySuccess('Produit ajouté', 'Le produit a été ajouté à l’entrepôt.')
   } catch (err: any) {
-    Swal.fire('Erreur', err.response?.data?.error || err.message, 'error')
+    await notifyError('Erreur', err.response?.data?.error || err.response?.data?.message || err.message)
   } finally {
     isSubmitting.value = false
   }
@@ -832,21 +826,26 @@ const updateProductQuantity = async (warehouseId: string, productId: string, new
       if (p) p.quantity = newQuantity
     }
   } catch (err: any) {
-    Swal.fire('Erreur', err.response?.data?.message || err.message, 'error')
+    await notifyError('Erreur', err.response?.data?.message || err.message)
   } finally {
     updatingProduct.value = false
   }
 }
 
 const removeProduct = async (warehouseId: string, productId: string) => {
-  const result = await Swal.fire({ title: 'Retirer le produit ?', icon: 'warning', showCancelButton: true })
+  const result = await confirmAction({
+    title: 'Retirer le produit ?',
+    text: 'Ce produit sera retiré de cet entrepôt.',
+    confirmButtonText: 'Retirer'
+  })
   if (!result.isConfirmed) return
   try {
     await api.delete(`/warehouses/${warehouseId}/products/${productId}`)
     const wh = warehouses.value.find(w => w._id === warehouseId)
     if (wh) wh.products = wh.products?.filter(p => getProductId(p) !== productId)
+    await notifySuccess('Produit retiré', 'Le produit a été retiré de l’entrepôt.')
   } catch (err: any) {
-    Swal.fire('Erreur', err.response?.data?.message || err.message, 'error')
+    await notifyError('Erreur', err.response?.data?.message || err.message)
   }
 }
 

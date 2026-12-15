@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
 import api from '../../services/Api'
+import { notifyError, notifySuccess } from '../../utils/notify'
 
 // Types
 interface Warehouse {
@@ -180,23 +181,27 @@ const handleSubmit = async () => {
         { headers }
       )
       
+      const updated = response.data.data || response.data
       const index = warehouses.value.findIndex(w => w._id === selectedWarehouseId.value)
       if (index !== -1) {
-        warehouses.value[index] = response.data
+        warehouses.value[index] = updated
       }
+      closeModals()
+      await notifySuccess('Entrepôt mis à jour', 'Les informations de l’entrepôt ont été enregistrées.')
     } else {
       const response = await api.post(
         '/warehouses/addExternalDepot',
         warehouseForm.value,
         { headers }
       )
-      warehouses.value.unshift(response.data)
+      warehouses.value.unshift(response.data.data || response.data)
+      closeModals()
+      await notifySuccess('Entrepôt ajouté', 'Le nouvel entrepôt externe a été créé avec succès.')
     }
-    
-    closeModals()
   } catch (err: any) {
     error.value = err.response?.data?.message || err.message || 'Une erreur est survenue'
     console.error('Error:', err)
+    await notifyError('Erreur', error.value || undefined)
   } finally {
     loading.value = false
   }
@@ -221,9 +226,11 @@ const handleDelete = async () => {
     
     warehouses.value = warehouses.value.filter(w => w._id !== selectedWarehouseId.value)
     closeModals()
+    await notifySuccess('Entrepôt supprimé', 'L’entrepôt externe a été supprimé avec succès.')
   } catch (err: any) {
     error.value = err.response?.data?.message || err.message || 'An error occurred'
     console.error('Error:', err)
+    await notifyError('Erreur', error.value || undefined)
   } finally {
     loading.value = false
   }

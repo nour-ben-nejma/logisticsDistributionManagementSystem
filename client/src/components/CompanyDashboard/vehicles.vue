@@ -257,6 +257,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import api from '../../services/Api'
 import Swal from 'sweetalert2'
+import { confirmAction, notifyError, notifySuccess } from '../../utils/notify'
 import { useRouter } from 'vue-router'
 import { 
   Truck, Plus, Search, RotateCcw, CheckCircle, Wrench, 
@@ -475,13 +476,9 @@ const submitForm = async () => {
     if (isEditing.value) {
       const response = await api.put(`/trucks/updateTruck/${truckForm.value._id}`, truckForm.value);
       if (response.data.success) {
-        await Swal.fire({
-          title: 'Success!',
-          text: 'Véhicule mis à jour avec succès',
-          icon: 'success'
-        });
         closeModal();
         await loadData();
+        await notifySuccess('Succès', 'Véhicule mis à jour avec succès.');
       }
     } else {
       const response = await api.post('/trucks/addTruck', {
@@ -489,22 +486,14 @@ const submitForm = async () => {
         company_id: companyId
       });
       if (response.data.success) {
-        await Swal.fire({
-          title: 'Success!',
-          text: 'Véhicule ajouté avec succès',
-          icon: 'success'
-        });
         closeModal();
         await loadData();
+        await notifySuccess('Succès', 'Véhicule ajouté avec succès.');
       }
     }
   } catch (error) {
     console.error("Truck submit error:", error);
-    await Swal.fire({
-      title: 'Erreur',
-      text: (error as any)?.response?.data?.message || (error as Error)?.message || 'Une erreur est survenue',
-      icon: 'error'
-    });
+    await notifyError('Erreur', (error as any)?.response?.data?.message || (error as Error)?.message || 'Une erreur est survenue');
   } finally {
     isSubmitting.value = false;
   }
@@ -512,18 +501,10 @@ const submitForm = async () => {
 
 const deleteTruck = async (id: string) => {
   try {
-    const result = await Swal.fire({
-      title: 'Are you sure?',
-      text: "This action cannot be undone!",
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#dc2626',
-      cancelButtonColor: '#6B7280',
-      confirmButtonText: 'Yes, delete it!',
-      customClass: {
-        confirmButton: 'custom-confirm-button-delete',
-        cancelButton: 'custom-cancel-button'
-      }
+    const result = await confirmAction({
+      title: 'Supprimer ce véhicule ?',
+      text: 'Cette action est irréversible.',
+      confirmButtonText: 'Supprimer'
     })
 
     if (result.isConfirmed) {
@@ -534,20 +515,12 @@ const deleteTruck = async (id: string) => {
       const response = await api.delete(`/trucks/deleteTruck/${id}`)
       
       if (response.data.success) {
-        await Swal.fire({
-          title: 'Deleted!',
-          text: 'Vehicle has been deleted.',
-          icon: 'success'
-        })
         await loadData()
+        await notifySuccess('Supprimé', 'Le véhicule a été supprimé avec succès.')
       }
     }
   } catch (err: any) {
-    Swal.fire({
-      title: 'Error',
-      text: err.response?.data?.message || err.message || 'Error while deleting vehicle',
-      icon: 'error'
-    })
+    await notifyError('Erreur', err.response?.data?.message || err.message || 'Erreur lors de la suppression')
   }
 }
 

@@ -266,6 +266,15 @@
             </div>
 
             <div class="space-y-2 text-left">
+              <label class="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">CIN</label>
+              <div class="relative group">
+                <IdCard class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-premium-gold transition-colors" />
+                <input v-model="transporterForm.CIN" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" placeholder="Ex: 12345678" required class="w-full bg-slate-50 border border-slate-200 rounded-2xl py-3 pl-12 pr-4 text-premium-midnight focus:outline-none focus:ring-2 focus:ring-premium-gold/20 focus:border-premium-gold transition-all" />
+              </div>
+              <span class="text-[9px] text-red-500 font-bold ml-1" v-if="formErrors.CIN">{{ formErrors.CIN }}</span>
+            </div>
+
+            <div class="space-y-2 text-left">
               <label class="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">Téléphone</label>
               <div class="relative group">
                 <Phone class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-premium-gold transition-colors" />
@@ -321,6 +330,7 @@ import { ref, computed, onMounted } from 'vue';
 import api from '../../services/Api';
 import dayjs from 'dayjs';
 import Swal from 'sweetalert2';
+import { confirmAction, notifyError, notifySuccess } from '../../utils/notify';
 import { Plus, Users, CheckCircle2, Truck, Calendar, Search, Phone, IdCard, Pencil, Trash2, ShieldCheck, User, X } from 'lucide-vue-next';
 
 // State
@@ -454,12 +464,17 @@ const handleSubmit = async () => {
       formErrors.value.lastName = 'Format invalide';
       throw new Error('Nom invalide');
     }
+    const cinValue = String(transporterForm.value.CIN || '').trim();
+    if (!/^[0-9]{8}$/.test(cinValue)) {
+      formErrors.value.CIN = 'Le CIN doit contenir exactement 8 chiffres';
+      throw new Error('Le CIN doit contenir exactement 8 chiffres');
+    }
 
     const formData = new FormData();
     formData.append('firstName', transporterForm.value.firstName);
     formData.append('lastName', transporterForm.value.lastName);
     formData.append('email', transporterForm.value.email);
-    formData.append('CIN', transporterForm.value.CIN);
+    formData.append('CIN', cinValue);
     formData.append('phoneNumber', transporterForm.value.phoneNumber);
     formData.append('typeDrivingLicence', transporterForm.value.typeDrivingLicence);
     formData.append('status', transporterForm.value.status || 'Available');
@@ -474,12 +489,12 @@ const handleSubmit = async () => {
     let response;
     if (isEditing.value) {
       response = await api.put(
-        `/updateTransporter/${currentTransporterId.value}`,
+        `/users/updateTransporter/${currentTransporterId.value}`,
         formData,
         { headers: { 'Content-Type': 'multipart/form-data' } }
       );
     } else {
-      response = await api.post('/add', formData, {
+      response = await api.post('/users/add', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
     }
@@ -490,35 +505,25 @@ const handleSubmit = async () => {
 
     await fetchTransporters();
     closeModals();
-    Swal.fire({
-      icon: 'success',
-      title: 'Succès',
-      text: isEditing.value ? 'Profil mis à jour' : 'Transporteur ajouté',
-      confirmButtonColor: '#16a34a',
-      timer: 2000
-    });
+    await notifySuccess(
+      'Succès',
+      isEditing.value ? 'Profil du transporteur mis à jour.' : 'Transporteur ajouté avec succès.'
+    );
   } catch (error: any) {
-    Swal.fire({
-      icon: 'error',
-      title: 'Erreur',
-      text: error.response?.data?.error || error.message || 'Une erreur est survenue',
-      confirmButtonColor: '#dc2626'
-    });
+    await notifyError(
+      'Erreur',
+      error.response?.data?.error || error.response?.data?.message || error.message || 'Une erreur est survenue'
+    );
   } finally {
     isSubmitting.value = false;
   }
 };
 
 const openDeleteModal = async (transporter: any) => {
-  const result = await Swal.fire({
-    title: 'Supprimer ?',
+  const result = await confirmAction({
+    title: 'Supprimer ce transporteur ?',
     html: `Voulez-vous vraiment supprimer <strong>${transporter.firstName} ${transporter.lastName}</strong> ?`,
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonText: 'Supprimer',
-    cancelButtonText: 'Annuler',
-    confirmButtonColor: '#dc2626',
-    cancelButtonColor: '#64748b'
+    confirmButtonText: 'Supprimer'
   });
 
   if (result.isConfirmed) {
@@ -528,18 +533,13 @@ const openDeleteModal = async (transporter: any) => {
 
 const confirmDelete = async (id: string) => {
   try {
-    const response = await api.delete(`/delete/${id}`);
+    const response = await api.delete(`/users/delete/${id}`);
     if (response.data.success) {
       transporters.value = transporters.value.filter(t => t._id !== id);
-      Swal.fire({ icon: 'success', title: 'Supprimé', timer: 2000 });
+      await notifySuccess('Supprimé', 'Le transporteur a été supprimé avec succès.');
     }
   } catch (err: any) {
-    Swal.fire({
-      icon: 'error',
-      title: 'Erreur',
-      text: err.response?.data?.error || 'Échec de la suppression',
-      confirmButtonColor: '#dc2626'
-    });
+    await notifyError('Erreur', err.response?.data?.error || 'Échec de la suppression');
   }
 };
 

@@ -205,6 +205,7 @@
 import { ref, computed, onMounted, watch, nextTick, onBeforeUnmount } from 'vue'
 import axios from 'axios'
 import api from '../../services/Api';
+import { confirmAction, notifyError, notifySuccess } from '../../utils/notify';
 import Swal from 'sweetalert2'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -523,27 +524,25 @@ const submitForm = async () => {
     if (!token) throw new Error('Authentication required');
     api.defaults.headers.common.Authorization = `Bearer ${token}`;
 
+    const payload = {
+      name: salePointForm.value.name.trim(),
+      type: salePointForm.value.type,
+      address: salePointForm.value.address.trim()
+    };
+
     if (isEditing.value) {
-      const response = await api.put(`/salePoints/update/${salePointForm.value._id}`, salePointForm.value);
+      const response = await api.put(`/salePoints/update/${salePointForm.value._id}`, payload);
       if (response.data.success) {
-        await Swal.fire({
-          title: 'Success!',
-          text: 'Point de vente mis à jour',
-          icon: 'success'
-        });
         closeModal();
         await loadData();
+        await notifySuccess('Succès', 'Point de vente mis à jour avec succès.');
       }
     } else {
-      const response = await api.post('/salePoints/addSalePoint', salePointForm.value);
+      const response = await api.post('/salePoints/addSalePoint', payload);
       if (response.data.success) {
-        await Swal.fire({
-          title: 'Success!',
-          text: 'Point de vente ajouté',
-          icon: 'success'
-        });
         closeModal();
         await loadData();
+        await notifySuccess('Succès', 'Point de vente ajouté avec succès.');
       }
     }
   } catch (error) {
@@ -551,14 +550,13 @@ const submitForm = async () => {
     let errorMessage = (error as any)?.response?.data?.message || (error as Error)?.message;
     
     if (axios.isAxiosError(error) && error.response?.data?.errors) {
-      errorMessage = Object.values(error.response.data.errors as any).join('<br>');
+      const errs = error.response.data.errors;
+      errorMessage = (Array.isArray(errs) ? errs : Object.values(errs))
+        .map((e: any) => (typeof e === 'string' ? e : e?.message || JSON.stringify(e)))
+        .join('<br>');
     }
 
-    await Swal.fire({
-      title: 'Erreur',
-      html: errorMessage,
-      icon: 'error'
-    });
+    await notifyError('Erreur', errorMessage);
   } finally {
     isSubmitting.value = false;
   }
@@ -566,14 +564,10 @@ const submitForm = async () => {
 
 const deleteSalePoint = async (id: string) => {
   try {
-    const confirm = await Swal.fire({
-      title: 'Confirm deletion',
-      text: "Are you sure you want to delete this sales point?",
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#d33',
-      confirmButtonText: 'Yes, delete it!',
-      cancelButtonText: 'Cancel'
+    const confirm = await confirmAction({
+      title: 'Supprimer ce point de vente ?',
+      text: 'Cette action est irréversible.',
+      confirmButtonText: 'Supprimer'
     })
 
     if (!confirm.isConfirmed) return
@@ -586,20 +580,11 @@ const deleteSalePoint = async (id: string) => {
     const response = await api.delete(`/salePoints/deleteSalePoint/${id}`)
     
     if (response.data.success) {
-      await Swal.fire({
-        title: 'Deleted!',
-        text: 'Sales point has been deleted.',
-        icon: 'success'
-      })
-      
       await loadData()
+      await notifySuccess('Supprimé', 'Le point de vente a été supprimé avec succès.')
     }
   } catch (err: any) {
-    Swal.fire({
-      title: 'Error',
-      text: err.response?.data?.message || err.message || 'Error while deleting',
-      icon: 'error'
-    })
+    await notifyError('Erreur', err.response?.data?.message || err.message || 'Erreur lors de la suppression')
   }
 }
 

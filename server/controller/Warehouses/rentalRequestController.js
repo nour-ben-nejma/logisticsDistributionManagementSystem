@@ -216,4 +216,39 @@ router.put('/:id/status', adminCheck, async (req, res) => {
   }
 });
 
+// Annuler / supprimer une demande de location en attente (entreprise)
+router.delete('/:id', authenticateTokens, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return handleError(res, new Error('Invalid request ID'), 400);
+    }
+
+    const request = await RentalRequest.findById(req.params.id);
+    if (!request) {
+      return handleError(res, new Error('Rental request not found'), 404);
+    }
+
+    if (
+      req.user.role !== 'admin' &&
+      (!req.company?._id || request.company_id.toString() !== req.company._id.toString())
+    ) {
+      return handleError(res, new Error('Accès refusé'), 403);
+    }
+
+    if (request.status !== 'pending') {
+      return handleError(res, new Error('Only pending requests can be cancelled'), 400);
+    }
+
+    await RentalRequest.findByIdAndDelete(req.params.id);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Demande de location annulée avec succès',
+      data: request
+    });
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
 export default router;

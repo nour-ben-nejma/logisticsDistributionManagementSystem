@@ -226,6 +226,7 @@
 import { ref, onMounted } from 'vue';
 import axios from 'axios';
 import api from '../../services/Api';
+import { notifyError, notifySuccess } from '../../utils/notify';
 import { 
   AlertCircle, Building2, Building, Scale, Hash, Phone, MapPin, 
   Key, Lock, Eye, EyeOff, ShieldCheck, Save, X, Camera, ChevronDown, Mail 
@@ -297,11 +298,12 @@ const saveChanges = async () => {
     }
 
     await api.put('/Profile/modify/me', data);
-    alert('Profil mis à jour avec succès !');
+    await notifySuccess('Profil mis à jour', 'Vos informations ont été enregistrées avec succès.');
     resetForm();
     
   } catch (err) {
     handleError(err);
+    await notifyError('Erreur', error.value || 'Impossible de mettre à jour le profil.');
   } finally {
     loading.value = false;
   }

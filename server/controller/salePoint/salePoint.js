@@ -27,7 +27,7 @@ const validateCoordinates = (coords) => {
 };
 
 // Récupérer tous les points de vente
-router.get('/getSalePoints', authori, async (req, res) => {
+const getSalePointsHandler = async (req, res) => {
   try {
     if (!req.company) {
       return res.status(403).json({ 
@@ -63,10 +63,13 @@ router.get('/getSalePoints', authori, async (req, res) => {
       error: process.env.NODE_ENV === 'development' ? error.message : undefined 
     });
   }
-});
+};
+
+router.get('/', authori, getSalePointsHandler);
+router.get('/getSalePoints', authori, getSalePointsHandler);
 
 // Récupérer un point de vente spécifique
-router.get('/getSalePoint/:id', authori, async (req, res) => {
+const getSalePointByIdHandler = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({ success: false, message: 'ID invalide' });
@@ -96,10 +99,12 @@ router.get('/getSalePoint/:id', authori, async (req, res) => {
       error: process.env.NODE_ENV === 'development' ? error.message : undefined 
     });
   }
-});
+};
+
+router.get('/getSalePoint/:id', authori, getSalePointByIdHandler);
 
 // Ajouter un point de vente
-router.post('/addSalePoint', authori, async (req, res) => {
+const addSalePointHandler = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
 
@@ -107,7 +112,7 @@ router.post('/addSalePoint', authori, async (req, res) => {
     // Validation des données
     const { error, value } = salePointSchema.validate(req.body, {
       abortEarly: false,
-      allowUnknown: false
+      stripUnknown: true
     });
 
     if (error) {
@@ -125,11 +130,12 @@ router.post('/addSalePoint', authori, async (req, res) => {
     // Géocodage
     let coordinates = [0, 0];
     try {
-      const [lat, lon] = await getExactCoordinates(value.address, value.name); // [latitude, longitude]
-     if (!validateCoordinates(coordinates)) {
+      const geocodedCoords = await getExactCoordinates(value.address, value.name);
+      if (!validateCoordinates(geocodedCoords)) {
         throw new Error('Coordonnées invalides');
       }
-      console.log(`Coordonnées pour ${value.name}: [lat: ${lat}, lon: ${lon}] -> [lon: ${lon}, lat: ${lat}]`);
+      coordinates = geocodedCoords;
+      console.log(`Coordonnées pour ${value.name}: [lon: ${coordinates[0]}, lat: ${coordinates[1]}]`);
     } catch (geocodeError) {
       console.error('Échec du géocodage initial:', geocodeError.message);
     }
@@ -219,13 +225,20 @@ router.post('/addSalePoint', authori, async (req, res) => {
   } finally {
     session.endSession();
   }
-});
+};
+
+router.post('/', authori, addSalePointHandler);
+router.post('/add', authori, addSalePointHandler);
+router.post('/addSalePoint', authori, addSalePointHandler);
 
 // Mettre à jour un point de vente
 router.put('/update/:id', authori, async (req, res) => {
   try {
     // Validation des données
-    const { error, value } = salePointSchema.validate(req.body);
+    const { error, value } = salePointSchema.validate(req.body, {
+      abortEarly: false,
+      stripUnknown: true
+    });
     if (error) {
       return res.status(400).json({ 
         success: false, 
@@ -352,7 +365,7 @@ router.put('/update/:id', authori, async (req, res) => {
 });
 
 // Supprimer un point de vente
-router.delete('/deleteSalePoint/:id', authori, async (req, res) => {
+const deleteSalePointHandler = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
 
@@ -430,7 +443,9 @@ router.delete('/deleteSalePoint/:id', authori, async (req, res) => {
   } finally {
     session.endSession();
   }
-});
+};
+
+router.delete('/deleteSalePoint/:id', authori, deleteSalePointHandler);
 // Nouvelle route pour récupérer plusieurs points de vente par IDs
 router.post('/getSalePointsByIds', authori, async (req, res) => {
   try {
@@ -558,4 +573,9 @@ router.get('/getSalePointsByIds', authori, async (req, res) => {
     });
   }
 });
+
+// Routes REST standardisées (placées après les routes nommées pour éviter les collisions avec :id)
+router.get('/:id', authori, getSalePointByIdHandler);
+router.delete('/:id', authori, deleteSalePointHandler);
+
 export default router;

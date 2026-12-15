@@ -54,7 +54,7 @@ const validateCoordinates = (coords) => {
 };
 
 // Récupérer tous les fournisseurs
-router.get('/getFourniseurs', authori, async (req, res) => {
+const getFournisseursHandler = async (req, res) => {
   try {
     if (!req.company) {
       return res.status(403).json({
@@ -90,6 +90,52 @@ router.get('/getFourniseurs', authori, async (req, res) => {
       userId: req.user?._id,
       companyId: req.company?._id
     });
+    res.status(500).json({
+      success: false,
+      message: 'Erreur serveur',
+      ...(process.env.NODE_ENV === 'development' && { error: error.message })
+    });
+  }
+};
+
+router.get('/getFourniseurs', authori, getFournisseursHandler);
+router.get('/getFournisseurs', authori, getFournisseursHandler);
+
+// Récupérer un fournisseur par ID
+router.get('/getFournisseur/:id', authori, async (req, res) => {
+  try {
+    if (!req.company) {
+      return res.status(403).json({
+        success: false,
+        message: 'Accès refusé - Aucune entreprise associée'
+      });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID invalide'
+      });
+    }
+
+    const fournisseur = await Supplier.findOne({
+      _id: req.params.id,
+      companyId: req.company._id
+    }).lean();
+
+    if (!fournisseur) {
+      return res.status(404).json({
+        success: false,
+        message: 'Fournisseur non trouvé ou non autorisé'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: fournisseur
+    });
+  } catch (error) {
+    console.error('Erreur dans getFournisseur:', error);
     res.status(500).json({
       success: false,
       message: 'Erreur serveur',
@@ -249,7 +295,7 @@ router.post('/addFournisseur', authori, async (req, res) => {
 });
 
 // Mettre à jour un fournisseur
-router.put('/updateFournisseur/:id', authori, async (req, res) => {
+const updateFournisseurHandler = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
 
@@ -424,10 +470,13 @@ router.put('/updateFournisseur/:id', authori, async (req, res) => {
   } finally {
     session.endSession();
   }
-});
+};
+
+router.put('/updateFournisseur/:id', authori, updateFournisseurHandler);
+router.put('/update/:id', authori, updateFournisseurHandler);
 
 // Supprimer un fournisseur
-router.delete('/deletFournisseur/:id', authori, async (req, res) => {
+const deleteFournisseurHandler = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
 
@@ -488,7 +537,10 @@ router.delete('/deletFournisseur/:id', authori, async (req, res) => {
   } finally {
     session.endSession();
   }
-});
+};
+
+router.delete('/deletFournisseur/:id', authori, deleteFournisseurHandler);
+router.delete('/deleteFournisseur/:id', authori, deleteFournisseurHandler);
 
 // Ajouter un produit
 router.post('/:supplierId/products', authori, async (req, res) => {

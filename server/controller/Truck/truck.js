@@ -53,6 +53,49 @@ router.get('/getTrucks', authori, async (req, res) => {
     }
 });
 
+// 🔍 GET - Récupérer un camion par ID
+router.get('/getTruck/:id', authori, async (req, res) => {
+    try {
+        if (!req.company) {
+            return res.status(403).json({
+                success: false,
+                message: 'Accès refusé - Aucune entreprise associée'
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'ID invalide'
+            });
+        }
+
+        const truck = await Truck.findOne({
+            _id: req.params.id,
+            company_id: req.company._id
+        }).select('_id vehicle type status fuel capacity company_id createdAt updatedAt');
+
+        if (!truck) {
+            return res.status(404).json({
+                success: false,
+                message: 'Camion non trouvé ou non autorisé'
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: truck
+        });
+    } catch (error) {
+        console.error('Error in /getTruck/:id:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Erreur serveur lors de la récupération du camion',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+});
+
 // ➕ POST - Créer un nouveau camion
 router.post('/addTruck', authori, async (req, res) => {
     try {

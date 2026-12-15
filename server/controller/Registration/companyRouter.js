@@ -1,5 +1,6 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import Joi from 'joi';
 import User from '../../models/user.js';
 import Company from '../../models/company.js';

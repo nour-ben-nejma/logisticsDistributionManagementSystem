@@ -973,4 +973,91 @@ router.get('/getCompanyWarehouses', authori, async (req, res) => {
   }
 });
 
+// Récupérer les entrepôts externes avec les demandes de location de l'entreprise
+router.get('/external', authori, async (req, res) => {
+  try {
+    const { search, storage_type } = req.query;
+    const query = { type: 'external' };
+
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { location: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    if (storage_type) query.storage_type = storage_type;
+
+    const externalEntries = await ExternalWarehouse.find()
+      .select('warehouseId')
+      .lean();
+
+    const warehouseIds = externalEntries.map(entry => entry.warehouseId);
+    if (warehouseIds.length > 0) {
+      query._id = { $in: warehouseIds };
+    }
+
+    const depots = await Warehouse.find(query)
+      .select('-owner_id')
+      .lean();
+
+    const companyId = req.company?._id;
+    let requestsByWarehouse = {};
+
+    if (companyId && depots.length > 0) {
+      const depotIds = depots.map(d => d._id);
+      const requests = await RentalRequest.find({
+        warehouse_id: { $in: depotIds },
+        company_id: companyId
+      }).lean();
+
+      requestsByWarehouse = requests.reduce((acc, reqDoc) => {
+        const key = reqDoc.warehouse_id.toString();
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(reqDoc);
+        return acc;
+      }, {});
+    }
+
+    const enrichedDepots = depots.map(depot => ({
+      ...depot,
+      rental_requests: requestsByWarehouse[depot._id.toString()] || []
+    }));
+
+    res.status(200).json({
+      success: true,
+      count: enrichedDepots.length,
+      data: enrichedDepots
+    });
+  } catch (error) {
+    console.error('Erreur dans /external:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur serveur',
+      error: error.message
+    });
+  }
+});
+
+// Récupérer les entrepôts (route racine)
+router.get('/', authori, async (req, res) => {
+  try {
+    const query = req.company?._id ? { company_id: req.company._id } : {};
+    const depots = await Warehouse.find(query).select('-rental_requests').lean();
+
+    res.status(200).json({
+      success: true,
+      count: depots.length,
+      data: depots
+    });
+  } catch (error) {
+    console.error('Erreur dans GET /warehouses:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur serveur',
+      error: error.message
+    });
+  }
+});
+
 export default router;

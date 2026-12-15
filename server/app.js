@@ -10,6 +10,7 @@ import transporterRoutes from './controller/Registration/transporterRouter.js';
 import AuthCompany from './controller/Login/companyLogin.js';
 import AuthTransporter from './controller/Login/transporterLogin.js';
 import AuthAdmin from './controller/Login/adminLogin.js';
+import authRouter from './controller/Login/authRouter.js';
 import otp from './controller/reinitialisationPassword/OTP.js';
 import modifyprofil from './controller/manageProfil/modifyprofil.js';
 import deleteprofil from './controller/manageProfil/deleteProfil.js';
@@ -54,14 +55,25 @@ app.use('/api/Profile', modifyprofil);
 app.use('/api/Profile', deleteprofil);
 app.use('/api/otp', otp);
 app.use('/api/warehouses', warehouseRoutes);
+app.use('/api/warehouse', warehouseRoutes);
 app.use('/api/Request', RentalRequest);
+app.use('/api/rental-requests', RentalRequest);
 app.use('/api/fournisseur', fournisseur);
+app.use('/api/fournisseurs', fournisseur);
 app.use('/api/salePoints', salePoint);
 app.use('/api/trucks', truck);
 app.use('/api/products', product);
 app.use('/api/contract', contract);
 app.use('/api/distances', routes);
 app.use('/api/routes', routess);
+app.use('/api', authRouter);
+app.use('/api', (req, res, next) => {
+  if (/^\/(getInternalDepots|addInternalDepot|updateInternalDepot\/|deleteInternalDepot\/)/.test(req.path)) {
+    return warehouseRoutes(req, res, next);
+  }
+  next();
+});
+app.use('/api', transporterRoutes);
 
 
 

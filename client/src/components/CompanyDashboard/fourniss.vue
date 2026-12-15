@@ -856,23 +856,14 @@ const deleteSupplier = async (id: string) => {
       text: "This action will permanently delete the supplier.",
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonText: 'I understand',
+      reverseButtons: true,
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#e2e8f0',
+      confirmButtonText: 'Yes, delete it!',
       cancelButtonText: 'Cancel'
     })
 
     if (!confirm1.isConfirmed) return
-
-    const confirm2 = await Swal.fire({
-      title: 'Last chance',
-      text: "All associated data will be lost. Confirm deletion?",
-      icon: 'error',
-      showCancelButton: true,
-      confirmButtonColor: '#d33',
-      confirmButtonText: 'Yes, delete permanently',
-      cancelButtonText: 'No, cancel'
-    })
-
-    if (!confirm2.isConfirmed) return
 
     const token = localStorage.getItem('accessToken')
     if (!token) throw new Error('Authentication required')

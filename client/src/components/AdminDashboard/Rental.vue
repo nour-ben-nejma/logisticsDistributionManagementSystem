@@ -3,6 +3,8 @@ import { ref, computed, onMounted } from 'vue'
 import axios from 'axios'
 import api from '../../services/Api'
 import { useRouter } from 'vue-router'
+import Swal from 'sweetalert2'
+import { confirmAction, notifyError, notifySuccess } from '../../utils/notify'
 
 // Types
 interface Company {
@@ -133,6 +135,35 @@ const calculateStats = () => {
 
 const updateRequestStatus = async (requestId: string, status: 'approved' | 'rejected') => {
   try {
+    let rejectionReason: string | undefined
+
+    if (status === 'rejected') {
+      const { isConfirmed, value } = await Swal.fire({
+        icon: 'warning',
+        title: 'Refuser la demande ?',
+        input: 'text',
+        inputLabel: 'Motif du refus (optionnel)',
+        inputPlaceholder: 'Ex: Capacité insuffisante pour cette période',
+        showCancelButton: true,
+        reverseButtons: true,
+        confirmButtonText: 'Refuser la demande',
+        cancelButtonText: 'Annuler',
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#e2e8f0'
+      })
+      if (!isConfirmed) return
+      rejectionReason = value || undefined
+    } else {
+      const confirm = await confirmAction({
+        title: 'Approuver la demande ?',
+        text: "La capacité demandée sera réservée pour cette entreprise.",
+        confirmButtonText: 'Approuver',
+        confirmButtonColor: '#16a34a',
+        icon: 'question'
+      })
+      if (!confirm.isConfirmed) return
+    }
+
     loading.value = true
     error.value = null
     
@@ -143,7 +174,7 @@ const updateRequestStatus = async (requestId: string, status: 'approved' | 'reje
     const currentRequest = requests.value.find(req => req._id === requestId)
     
     const response = await api.put(`/Request/${requestId}/status`, 
-      { status },
+      { status, ...(rejectionReason ? { rejectionReason } : {}) },
       { headers: { 'Authorization': `Bearer ${token}` }}
     )
     
@@ -156,9 +187,18 @@ const updateRequestStatus = async (requestId: string, status: 'approved' | 'reje
       }
       calculateStats()
     }
+
+    await notifySuccess(
+      status === 'approved' ? 'Demande approuvée' : 'Demande refusée',
+      status === 'approved'
+        ? 'La demande de location a été approuvée avec succès.'
+        : 'La demande de location a été refusée.'
+    )
   } catch (err: any) {
-    error.value = err.response?.data?.error || err.message || 'Failed to update request status'
+    const message = err.response?.data?.message || err.response?.data?.error || err.message || 'Échec de la mise à jour du statut'
+    error.value = message
     console.error('Error:', err)
+    await notifyError('Erreur', message)
   } finally {
     loading.value = false
   }

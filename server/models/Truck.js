@@ -27,6 +27,8 @@ const TruckSchema = new mongoose.Schema({
         ref: 'Company', 
         required: true 
     }
+}, {
+    timestamps: true
 });
 
 const Truck = mongoose.model('Truck', TruckSchema);
